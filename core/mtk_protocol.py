@@ -445,37 +445,25 @@ class MTKProtocol:
     # ── Flash Operations ──────────────────────────────────────────────────────
     def read_partition(self, address: int, length: int,
                        progress_cb: Optional[Callable] = None) -> bytes:
-        """Read raw bytes from flash at address."""
-        data = bytearray()
-        chunk = 0x1000
-        read = 0
-        while read < length:
-            to_read = min(chunk, length - read)
-            cmd = struct.pack(">BII", BROMCmd.READ_REG32, address + read, to_read)
-            self._write(cmd)
-            chunk_data = self._read(to_read)
-            data.extend(chunk_data)
-            read += len(chunk_data)
-            if progress_cb:
-                progress_cb(read, length)
-            if not chunk_data:
-                break
-        return bytes(data)
+        """Read storage only through a verified Download Agent.
+
+        BROM READ_REG32 is a register command, not a flash-read command.
+        """
+        raise NotImplementedError(
+            "Partition reads require a verified Download Agent transport; "
+            "the current BROM-only transport cannot read storage partitions."
+        )
 
     def write_partition(self, address: int, data: bytes,
                         progress_cb: Optional[Callable] = None) -> bool:
-        """Write raw bytes to flash at address."""
-        chunk = 0x1000
-        written = 0
-        while written < len(data):
-            payload = data[written:written + chunk]
-            cmd = struct.pack(">BI", BROMCmd.WRITE_REG32, address + written)
-            self._write(cmd + payload)
-            resp = self._read(2)
-            written += len(payload)
-            if progress_cb:
-                progress_cb(written, len(data))
-        return True
+        """Write storage only through a verified Download Agent.
+
+        BROM WRITE_REG32 writes registers; it is not a partition-write command.
+        """
+        raise NotImplementedError(
+            "Partition writes require a verified Download Agent transport; "
+            "BROM register writes are not storage writes."
+        )
 
     def send_payload(self, payload: bytes) -> bool:
         """Send exploit payload (BROM auth bypass)."""
@@ -493,24 +481,23 @@ class MTKProtocol:
             return False
 
     def format_partition(self, partition_name: str) -> bool:
-        """Erase/format a named partition."""
-        self._log("info", f"Formatting partition: {partition_name}")
-        # Would send DA format command
-        return True
+        """Format storage only through a verified Download Agent."""
+        raise NotImplementedError(
+            "Partition formatting requires a verified Download Agent transport; "
+            "the current protocol layer has no storage-format command."
+        )
 
-    def power_off(self):
-        if self._dev:
-            try:
-                self._write(bytes([BROMCmd.POWER_OFF]))
-            except Exception:
-                pass
+    def power_off(self) -> bool:
+        """Send the BROM power-off command and report whether it was written."""
+        if not self._dev or not self._ep_out:
+            return False
+        return self._write(bytes([BROMCmd.POWER_OFF])) == 1
 
-    def watchdog_reset(self):
-        if self._dev:
-            try:
-                self._write(bytes([BROMCmd.WATCHDOG_RESET]))
-            except Exception:
-                pass
+    def watchdog_reset(self) -> bool:
+        """Send the BROM watchdog-reset command and report whether it was written."""
+        if not self._dev or not self._ep_out:
+            return False
+        return self._write(bytes([BROMCmd.WATCHDOG_RESET])) == 1
 
     # ── Enhanced Detection Methods ───────────────────────────────────────────────
     def _detect_mtk_device(self) -> tuple:
