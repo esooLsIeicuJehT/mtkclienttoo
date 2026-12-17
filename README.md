@@ -93,7 +93,7 @@ python -m pip install -r requirements-dev.txt
 python -m pytest
 ```
 
-The automated tests use mocked protocol behavior and parser fixtures. They do not replace testing against supported hardware. Hardware tests must be performed separately and documented with device model, hardware revision, chipset identifiers, protocol mode, operation tested, and result.
+The automated tests check fail-closed protocol behavior and basic partition metadata. They do not replace testing against supported hardware. Hardware tests must be performed separately and documented with device model, hardware revision, chipset identifiers, protocol mode, operation tested, and result.
 
 ## Repository structure
 
