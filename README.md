@@ -1,184 +1,110 @@
 # MTK Client 2.0
-### MediaTek Flash & Repair Utility — Cross-Platform (Windows/Linux/macOS)
 
-> A feature-complete, cross-platform MediaTek device management tool with a premium GUI. Enhanced detection, database tracking, and improved Windows support.
+A PyQt5 desktop application for MediaTek device identification, diagnostics, and development. This repository is an independent application and protocol implementation; it is not the upstream `bkerler/mtkclient` project.
 
----
+## Project status
 
-## Features
+This is an experimental development project. Device detection and parts of the interface are implemented, but several storage operations are not ready for real hardware. Do not treat the feature list or chipset database as proof that a device can be flashed or repaired.
 
-| Feature | Description |
+The current protocol layer does not contain a verified Download Agent (DA) storage transport. Partition read, write, and format operations therefore deliberately fail closed. They must not be used on a real device until a compatible DA implementation, protocol response validation, and hardware test evidence are available.
+
+## Current capabilities and limitations
+
+| Area | Current status |
 |---|---|
-| **Scatter Flash** | Full firmware flash via MT scatter files (new + legacy format) |
-| **Partition Backup** | Backup any/all partitions to .bin files |
-| **FRP Bypass** | Erase frp partition to remove Google account lock |
-| **BROM Payload** | Send custom exploit payloads for auth bypass |
-| **V6 Protocol** | Dimensity / new Helio G series support with loader |
-| **NVRAM Backup** | Read/write NVRAM (IMEI, WiFi/BT MAC, calibration) |
-| **Bootloader Unlock** | MTK method + fastboot assist |
-| **ADB Shell** | Built-in ADB shell with quick actions |
-| **Memory Test** | RAM + NAND flash health check |
-| **Format / Wipe** | Per-partition or full device format |
-| **Device Info** | Full hardware + Android info via BROM and ADB |
-| **Boot Patching** | Magisk root workflow assistant |
-| **Auto-Detect** | USB polling for hot-plug device detection |
-| **Multi-Method Detection** | Multiple fallback strategies for reliability |
-| **Device History** | SQLite database tracks connected devices |
-| **One-Click Setup** | Fedora/Ubuntu/Arch/OpenSUSE udev, groups, ModemManager |
-| **Windows Support** | UsbDk, VCOM driver detection, registry checks |
+| USB device discovery | Implemented with platform-dependent limitations; not a guarantee of BROM communication |
+| Basic BROM identification | Partial; unknown chip IDs remain unknown |
+| Preloader identification | Partial; full preloader protocol is not implemented |
+| Device information | Partial; values not read from the device must remain unknown |
+| Scatter parsing | Implemented; parsing a scatter file does not validate firmware compatibility |
+| ADB integration | Implemented in selected workflows; depends on platform ADB installation and device authorization |
+| Partition read / backup | Not implemented; requires a verified DA storage transport |
+| Partition write / flash | Not implemented; requires a verified DA storage transport |
+| Partition format / erase | Not implemented; requires a verified DA storage transport |
+| NVRAM access | Not implemented; no verified partition map or DA read flow |
+| Memory testing | Not implemented; no hardware memory test is performed |
+| FRP removal / bootloader unlock | Not provided as supported operations |
+| Payload handling | Experimental; a file being present does not establish chipset compatibility or authorization |
 
----
+## Chipset information
 
-## Supported Chipsets
+The chipset database is an identification aid, not a compatibility certification. A matching hardware code does not establish support for BROM commands, preloader communication, DA loading, storage access, or security authorization.
 
-**Legacy (MT65xx):** MT6580, MT6735, MT6737, MT6739, MT6750, MT6752, MT6753, MT6755, MT6757
-
-**Modern (MT67xx):** MT6761, MT6762, MT6763, MT6765, MT6768, MT6771, MT6779, MT6785, MT6789
-
-**Dimensity (V6 protocol):** MT6853, MT6873, MT6877, MT6883, MT6885, MT6893, MT6895, MT6983, MT6985
-
-**Tablets:** MT8127, MT8163, MT8173, MT8183, MT8192, MT8195
-
----
+MT8518 (HW code `0x8518`) remains unsupported pending reproducible identification and protocol evidence. No register addresses, payload compatibility, or security-bypass capability should be inferred from neighboring chipsets.
 
 ## Installation
 
-### Fedora / Linux (Recommended)
+### Requirements
+
+- Python 3.10 or newer
+- Dependencies listed in `requirements.txt`
+- Platform USB libraries and drivers appropriate to the operating system
+- ADB only for workflows that explicitly use it
+
+### Linux
+
 ```bash
-git clone <repo> mtkclient2
-cd mtkclient2
-chmod +x install.sh
-./install.sh
-./run.sh
+git clone https://github.com/esooLsIeicuJehT/mtkclienttoo.git
+cd mtkclienttoo
+python3 -m venv .venv
+source .venv/bin/activate
+python -m pip install --upgrade pip
+python -m pip install -r requirements.txt
+python main.py
 ```
 
-### Manual (Any Linux)
-```bash
-# Fedora
-sudo dnf install python3-pyqt5 python3-pip libusb1 android-tools
-pip3 install pyusb pyserial requests cryptography
-
-# Ubuntu/Debian
-sudo apt install python3-pyqt5 python3-usb python3-serial android-tools-adb
-
-# Install udev rules
-sudo cp udev/51-mtk-devices.rules /etc/udev/rules.d/
-sudo udevadm control --reload-rules
-sudo usermod -aG plugdev,dialout $USER
-
-python3 main.py
-```
+USB permissions may require a udev rule appropriate to your distribution. Review the rule before installing it. The application should not require disabling security software or stopping unrelated system services.
 
 ### Windows
-1. Install [Python 3.10+](https://python.org)
-2. Run `install.bat`
-3. Install [UsbDk](https://github.com/daynix/UsbDk/releases)
-4. Install MediaTek VCOM USB drivers
-5. Run `python main.py`
 
----
+1. Install Python 3.10 or newer.
+2. Open PowerShell in the repository directory.
+3. Create and activate a virtual environment:
 
-## How to Enter BROM Mode
+```powershell
+py -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install --upgrade pip
+python -m pip install -r requirements.txt
+python main.py
+```
 
-### Standard Method
-1. Power off device completely
-2. Hold **Vol-** (or **Vol+** on some devices)
-3. Connect USB cable while holding the button
-4. Release when device is detected
+4. Install the appropriate MediaTek USB driver only when required by the connected device and operating mode.
 
-### Via ADB (Android already running)
+### macOS
+
+Install Python 3.10 or newer and the required libusb dependency using your package manager, then create a virtual environment and install `requirements.txt` as shown above. USB support varies by device and macOS release.
+
+## Safety notes
+
+- Confirm the exact device and hardware revision before any service operation.
+- Keep an unmodified copy of original firmware and device-specific data.
+- Never assume a scatter file belongs to a device because its platform name looks similar.
+- Do not use unknown payloads, guessed memory addresses, or untrusted loaders.
+- Stop if the application reports an unknown chipset, unsupported protocol, incomplete read, or failed validation.
+- Use the manufacturer's account-recovery process for account locks and its documented bootloader-unlock process where available.
+
+## Development and tests
+
+Install development dependencies and run the automated tests:
+
 ```bash
-adb reboot edl
+python -m pip install -r requirements-dev.txt
+python -m pytest
 ```
 
-### V6 Devices (Dimensity / new SOC)
-- BROM is patched on V6 devices
-- You **must** use a compatible loader from `Loaders/V6/`
-- Load the loader in the Payload tab before connecting
+The automated tests use mocked protocol behavior and parser fixtures. They do not replace testing against supported hardware. Hardware tests must be performed separately and documented with device model, hardware revision, chipset identifiers, protocol mode, operation tested, and result.
 
----
-
-## Context Flow Architecture
+## Repository structure
 
 ```
-USB Event
-    │
-    ▼
-MTKProtocol.connect()
-    ├── BROM Mode    → _brom_handshake() → read_hw_code()
-    ├── Preloader    → _preloader_handshake()
-    └── DA Mode      → direct_access
-    │
-    ▼
-ConnState change → MainWindow._on_state_change()
-    │
-    ▼
-DeviceInfo populated → UI tabs updated
-    │
-    ▼
-User Operation → FlashEngine.run(OpType, params)
-    │
-    ▼
-FlashWorker (QThread)
-    ├── progress → ProgressBar
-    ├── status   → StatusLabel
-    └── finished → Result Dialog
+core/       Device discovery, chipset data, protocol, parsing, and operation orchestration
+ui/         PyQt5 application and tabs
+utils/      Logging and platform setup helpers
+tests/      Automated tests
+main.py     Application entry point
 ```
-
----
-
-## Payload / Exploit Notes
-
-| Exploit | Chipsets | Protocol |
-|---|---|---|
-| kamakiri | MT6580, MT6735, MT6737, MT6739 | Hardware (short pins 1+6 on USB) |
-| amonet | MT6771 (Helio P60) | Software |
-| carbonara | MT6762, MT6765 | Software |
-| V6 Bypass | MT6853+ (Dimensity) | Loader required |
-
-Payload .bin files are **not included** — source from [bkerler/mtkclient](https://github.com/bkerler/mtkclient).
-
----
-
-## File Structure
-
-```
-mtkclient2/
-├── main.py                 Entry point
-├── requirements.txt
-├── install.sh              Linux installer (Fedora/Ubuntu/Arch/openSUSE)
-├── install.bat             Windows installer
-├── core/
-│   ├── mtk_protocol.py     BROM/Preloader USB protocol
-│   ├── usb_detection.py    Advanced multi-method USB detection
-│   ├── partition_manager.py Scatter parser + partition ops
-│   ├── flash_engine.py     Operation orchestrator (QThread)
-│   ├── adb_bridge.py       ADB integration
-│   ├── mtk_chipset_db.py Chipset database
-│   ├── payload_manager.py  Payload download/cache
-│   └── scatter_generator.py Auto scatter from device
-├── ui/
-│   ├── main_window.py      Top-level window
-│   ├── guide_panel.py      Context-aware help panel
-│   ├── tabs/
-│   │   ├── info_tab.py     Device hardware info
-│   │   ├── flash_tab.py    Scatter flash UI
-│   │   ├── kaeru_tab.py    Payload development workshop
-│   │   ├── tools_tab.py    FRP, payload, ADB, repair
-│   │   ├── root_tab.py     Root/Magisk workflow
-│   │   ├── log_tab.py      Live log viewer
-│   │   └── setup_tab.py    OS setup wizard
-│   └── styles/
-│       └── dark_theme.qss  Industrial dark theme
-└── utils/
-    ├── logger.py           Qt-signal-aware logger
-    └── platform_setup.py   udev/driver prerequisites
-```
-
----
 
 ## Disclaimer
 
-This tool is for **device repair, development, and educational purposes only**. 
-Flashing incorrect firmware can permanently damage your device. Always backup before modifying. 
-You are solely responsible for how you use this tool.
+This project is intended for lawful device diagnostics, development, and repair. Incorrect firmware or unsupported operations can permanently damage a device. Use only firmware and service packages intended for the exact device and authorized for your use.
